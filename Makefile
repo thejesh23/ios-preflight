@@ -1,4 +1,6 @@
 .PHONY: test
 
+PYTHON ?= python3
+
 test:
-	PYTHONPATH=.:tests python3 -m unittest discover -s tests -v
+	PYTHONPATH=.:tests $(PYTHON) -m unittest discover -s tests -v
