@@ -45,9 +45,12 @@ script or CI.
 - **Build** (`ios-preflight build/MyApp.xcarchive`): reads the Info.plist
   that actually ships and scans every executable in the app (main binary,
   embedded frameworks, extensions) for the symbols and selectors Apple's
-  upload scan looks for. This is what catches an SDK that links
-  `ATTrackingManager` or `stat()` behind your back, and what React Native /
-  Expo apps need, since their native modules are linked statically.
+  upload scan looks for. This catches an SDK that calls `stat()` or links
+  `ATTrackingManager` behind your back, and it's what React Native and Expo
+  apps need, since their native modules are linked statically. A protected
+  API that is only *linked* is a warning, not an error: Expo's `expo-image`
+  links `PHAsset` and `expo-secure-store` links `LAContext`, and App Store
+  Connect accepts those builds without the purpose strings.
 
 Run the project check while you work and the build check on the archive
 right before you upload:
