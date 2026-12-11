@@ -68,7 +68,7 @@ enforce the UIScene requirement.
 ## Install
 
 ```sh
-git clone <this repo> ~/Git/ios-preflight
+git clone https://github.com/thejesh23/ios-preflight ~/Git/ios-preflight
 ln -s ~/Git/ios-preflight/ios-preflight /usr/local/bin/ios-preflight
 ```
 
