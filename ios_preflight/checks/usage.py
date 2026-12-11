@@ -37,7 +37,7 @@ RULES: List[Dict[str, Any]] = [
      "binary": ["_OBJC_CLASS_$_CLLocationManager"]},
     {"what": "location (always)", "keys": ["NSLocationAlwaysAndWhenInUseUsageDescription"],
      "source": [r"requestAlwaysAuthorization\s*\("],
-     "binary": ["requestAlwaysAuthorization"], "binary_severity": WARNING},
+     "binary": ["requestAlwaysAuthorization"]},
     {"what": "contacts", "keys": ["NSContactsUsageDescription"],
      "source": [r"\bCNContactStore\b"], "binary": ["_OBJC_CLASS_$_CNContactStore"]},
     {"what": "calendars/reminders",
@@ -100,6 +100,7 @@ def check_unit(unit: Unit, info: Dict[str, Any], out: List[Finding], owner: str)
     for rule in RULES:
         evidence: List[str] = []
         sev = rule.get("severity", ERROR)
+        binary_only = False
         if unit.sources and rule["source"]:
             if "needs" not in rule or unit.sources.search([rule["needs"]], limit=1):
                 evidence = unit.sources.search(rule["source"])
@@ -108,18 +109,25 @@ def check_unit(unit: Unit, info: Dict[str, Any], out: List[Finding], owner: str)
             if hits:
                 exe = unit.bundle.executable.name if unit.bundle.executable else unit.name
                 evidence = ["%s: %s" % (exe, h) for h in hits[:3]]
-                sev = rule.get("binary_severity", sev)
+                # Linked is not called: Expo's SDKs link PHAsset and LAContext
+                # and App Store Connect still accepts the build. Warn only.
+                sev = WARNING
+                binary_only = True
         if not evidence:
             continue
         if any(str(info.get(k, "")).strip() for k in rule["keys"]):
             ok_features.append(rule["what"])
             continue
-        via = "" if unit.name == owner else " (code in %s)" % unit.name
+        keys = " / ".join(rule["keys"][:2]) + (" ..." if len(rule["keys"]) > 2 else "")
+        if binary_only:
+            msg = ("%s links %s APIs but Info.plist has no %s. If that code can run, the app "
+                   "crashes on access, and App Store Connect may email ITMS-90683."
+                   % (unit.name, rule["what"], keys))
+        else:
+            msg = ("Uses %s but Info.plist has no %s. The app crashes on first access, and "
+                   "App Store Connect flags the binary (ITMS-90683)." % (rule["what"], keys))
         out.append(Finding(
-            CHECK, sev,
-            "Uses %s%s but Info.plist has no %s. Access crashes the app, and App Store "
-            "Connect flags the binary (ITMS-90683) even if an SDK only links the API."
-            % (rule["what"], via, " / ".join(rule["keys"][:2]) + (" ..." if len(rule["keys"]) > 2 else "")),
+            CHECK, sev, msg,
             unit=owner, code="PF301", where=evidence,
             fix="Add %s with a sentence saying why the app needs it, e.g. "
                 "INFOPLIST_KEY_%s = \"...\" or the Info.plist key." % (rule["keys"][0], rule["keys"][0])))

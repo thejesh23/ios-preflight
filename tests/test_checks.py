@@ -215,11 +215,13 @@ class TestUsage(Base):
     def test_sdk_reference_in_framework_binary(self):
         # ITMS-90683: an SDK links the API even though the app never calls it.
         make_app(self.root, frameworks={"Ads": {"symbols": ["_OBJC_CLASS_$_ATTrackingManager"]}})
+        # Linked but maybe never called: a warning, since App Store Connect
+        # accepts such builds (MySunDose links PHAsset and LAContext via Expo).
         code, findings = run(self.root / "Demo.app", "--only", "usage")
-        self.assertEqual(code, 1)
-        (err,) = [f for f in findings if f["severity"] == "error"]
-        self.assertIn("NSUserTrackingUsageDescription", err["message"])
-        self.assertIn("Ads.framework", err["message"])
+        self.assertEqual(code, 0)
+        (w,) = [f for f in findings if f["severity"] == "warning"]
+        self.assertIn("NSUserTrackingUsageDescription", w["message"])
+        self.assertIn("Ads.framework", w["message"])
 
     def test_photos_add_only(self):
         make_project(self.root, sources={"DemoApp.swift": "import SwiftUI\n@main struct D: App {}\n"
