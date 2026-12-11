@@ -1,0 +1,4 @@
+#!/bin/sh
+# Run from a checkout: symlink this file into your PATH.
+here="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m ios_preflight "$@"

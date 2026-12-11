@@ -1,0 +1,28 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.14"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: make test
+
+  # The Python macOS ships (/usr/bin/python3, 3.9) is what most users run.
+  macos-system-python:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: /usr/bin/python3 --version
+      - run: make test PYTHON=/usr/bin/python3
