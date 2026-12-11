@@ -61,10 +61,15 @@ def run(ctx: Context) -> List[Finding]:
                   code="PF102",
                   fix="Set INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES (Xcode's default).")
             else:
-                f(ERROR if enforced else WARNING,
-                  "No UIApplicationSceneManifest in Info.plist. Built with %s, a UIKit app "
-                  "without the UIScene life cycle is terminated at launch, and App Review "
-                  "rejects it as a crash on launch (Guideline 2.1)." % sdk_txt,
+                if enforced:
+                    msg = ("No UIApplicationSceneManifest in Info.plist. Built with %s, a UIKit "
+                           "app without the UIScene life cycle is terminated at launch, and App "
+                           "Review rejects it as a crash on launch (Guideline 2.1)." % sdk_txt)
+                else:
+                    msg = ("No UIApplicationSceneManifest in Info.plist. This works with %s, "
+                           "but once built with the iOS 27 SDK the app is terminated at launch "
+                           "(UIScene life cycle required)." % sdk_txt)
+                f(ERROR if enforced else WARNING, msg,
                   code="PF101", where=[unit.info_source],
                   fix="Adopt UIScene: add a SceneDelegate (UIWindowSceneDelegate) that creates the "
                       "window, and add UIApplicationSceneManifest > UISceneConfigurations > "

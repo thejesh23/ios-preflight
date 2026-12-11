@@ -4,6 +4,7 @@ import json
 import plistlib
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from ios_preflight.cli import main
@@ -12,10 +13,11 @@ from ios_preflight.pbxproj import XcodeProject, parse_openstep
 from fixtures import (UIKIT_APP, make_app, make_project, png, privacy_plist)
 
 
-def run(*args):
-    """Run the CLI with --json; return (exit code, findings)."""
+def run(*args, sdk=27):
+    """Run the CLI with --json; return (exit code, findings). The installed
+    Xcode's iOS SDK version is pinned so results don't depend on the host."""
     buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
+    with contextlib.redirect_stdout(buf), mock.patch("ios_preflight.cli.sdk_major", return_value=sdk):
         code = main(["--json", "--no-archive-scan"] + [str(a) for a in args])
     data = json.loads(buf.getvalue())
     return code, [f for r in data["runs"] for f in r["findings"]]
@@ -77,6 +79,14 @@ class TestScene(Base):
         code, findings = run(self.root, "--only", "scene")
         self.assertEqual(code, 1)
         self.assertEqual(codes(findings, "error"), ["PF101"])
+
+    def test_uikit_without_manifest_older_sdk_is_warning(self):
+        make_project(self.root, sources={"AppDelegate.swift": UIKIT_APP},
+                     settings={"INFOPLIST_KEY_UIApplicationSceneManifest_Generation": None})
+        code, findings = run(self.root, "--only", "scene", sdk=26)
+        self.assertEqual(code, 0)
+        self.assertEqual(codes(findings, "warning"), ["PF101"])
+        self.assertIn("iOS 26 SDK", findings[0]["message"])
 
     def test_swiftui_without_manifest_is_warning(self):
         make_project(self.root, settings={"INFOPLIST_KEY_UIApplicationSceneManifest_Generation": None})
