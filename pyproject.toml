@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ios-preflight"
+dynamic = ["version"]
+description = "Catch common App Store rejection causes before you upload an iOS app"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Thejesh" }]
+classifiers = [
+  "Environment :: Console",
+  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Build Tools",
+]
+
+[project.scripts]
+ios-preflight = "ios_preflight.cli:main"
+
+[tool.setuptools]
+packages = ["ios_preflight", "ios_preflight.checks"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ios_preflight.__version__" }
